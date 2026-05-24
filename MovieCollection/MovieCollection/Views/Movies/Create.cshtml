@@ -1,0 +1,101 @@
+﻿@{
+    ViewData["Title"] = "Пошук та додавання тайтлу";
+}
+
+<div class="container mt-5 animate-page-fade">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+
+            <div class="text-center mb-5">
+                <div class="display-4 text-warning mb-2 animate-icon">
+                    <i class="bi bi-cloud-plus-fill"></i>
+                </div>
+                <h2 class="fw-bold text-uppercase tracking-wide font-jakarta" style="color: var(--text-bright);">Додати до колекції</h2>
+                <p class="text-muted small">Знайдіть медіафайл у глобальних базах даних TMDB або Shikimori</p>
+            </div>
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert" style="color: #842029 !important; background-color: #f8d7da !important;">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            <div class="card border p-4 shadow-lg rounded-4 overflow-hidden" style="background: var(--card-bg); border-color: rgba(128, 128, 128, 0.15) !important;">
+                <form asp-action="Search" asp-controller="Movies" method="post" id="searchForm">
+
+                    <div class="mb-4">
+                        <label for="titleInput" class="form-label fw-bold text-muted small text-uppercase" style="letter-spacing: 0.5px;">Назва фільму, серіалу або аніме</label>
+                        <div class="input-group input-group-lg shadow-sm rounded-3 overflow-hidden border" style="border-color: rgba(128, 128, 128, 0.2) !important;">
+                            <span class="input-group-text border-0 text-muted" style="background: var(--bg-section);">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" name="title" id="titleInput" class="form-control border-0 ps-2" placeholder="Введіть назву українською або оригіналом..." required autocomplete="off" style="background: var(--bg-section); color: var(--text-bright);" />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-muted small text-uppercase d-block mb-3" style="letter-spacing: 0.5px;">Оберіть тип контенту</label>
+                        <div class="row g-2" role="group" aria-label="Category selection">
+
+                            <div class="col">
+                                <input type="radio" class="btn-check" name="category" id="catMovie" value="movie" checked>
+                                <label class="btn btn-outline-warning w-100 py-3 rounded-3 fw-bold d-flex flex-column align-items-center justify-content-center gap-1 shadow-sm search-type-label" for="catMovie">
+                                    <i class="bi bi-film fs-4"></i>
+                                    <span class="small">Фільм</span>
+                                </label>
+                            </div>
+
+                            <div class="col">
+                                <input type="radio" class="btn-check" name="category" id="catTV" value="tv">
+                                <label class="btn btn-outline-warning w-100 py-3 rounded-3 fw-bold d-flex flex-column align-items-center justify-content-center gap-1 shadow-sm search-type-label" for="catTV">
+                                    <i class="bi bi-tv fs-4"></i>
+                                    <span class="small">Серіал</span>
+                                </label>
+                            </div>
+
+                            <div class="col">
+                                <input type="radio" class="btn-check" name="category" id="catAnime" value="anime">
+                                <label class="btn btn-outline-warning w-100 py-3 rounded-3 fw-bold d-flex flex-column align-items-center justify-content-center gap-1 shadow-sm search-type-label" for="catAnime">
+                                    <i class="bi bi-moon-stars fs-4"></i>
+                                    <span class="small">Аніме</span>
+                                </label>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-warning btn-lg w-100 fw-bold rounded-3 shadow-sm py-3 text-dark text-uppercase tracking-wide mt-2" id="searchBtn" style="font-size: 0.95rem; transition: all 0.2s ease;">
+                        <span id="btnText"><i class="bi bi-search me-2"></i>Знайти тайтл</span>
+                        <span id="btnSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                    </button>
+
+                </form>
+            </div>
+
+            <div class="text-center mt-4">
+                <a asp-action="Index" class="text-decoration-none small-link" style="color: var(--text-muted); transition: color 0.2s;">
+                    <i class="bi bi-arrow-left me-1"></i> Повернутися до моєї колекції
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('searchForm').addEventListener('submit', function () {
+            const btnText = document.getElementById('btnText');
+            const btnSpinner = document.getElementById('btnSpinner');
+            const searchBtn = document.getElementById('searchBtn');
+
+            if (btnText && btnSpinner && searchBtn) {
+                btnText.classList.add('d-none');
+                btnSpinner.classList.remove('d-none');
+                searchBtn.disabled = true;
+            }
+        });
+    </script>
+}

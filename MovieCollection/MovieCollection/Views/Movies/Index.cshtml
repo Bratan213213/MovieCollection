@@ -1,0 +1,91 @@
+﻿@model IEnumerable<MovieCollection.Models.Movie>
+
+@{
+    ViewData["Title"] = "Моя Колекція";
+
+    string currentGenre = ViewData["CurrentGenre"]?.ToString();
+    bool isFiltered = !string.IsNullOrEmpty(currentGenre) || ViewData["CurrentStatus"] != null || ViewData["ShowFavorites"] != null;
+
+    string displayTitle = currentGenre switch
+    {
+        "Фільм" => "🎬 Фільми",
+        "Серіал" => "📺 Серіали",
+        "Аніме" => "🌸 Аніме",
+        _ => "Моя Колекція"
+    };
+
+    var moviesList = Model.Where(m => m.Genre == "Фільм").ToList();
+    var seriesList = Model.Where(m => m.Genre == "Серіал").ToList();
+    var animeList = Model.Where(m => m.Genre == "Аніме").ToList();
+}
+
+<div class="container mt-4 animate-page-fade">
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert" style="color: #842029 !important; background-color: #f8d7da !important;">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="mb-4">
+        <h1 class="display-5 fw-bold mb-0 font-jakarta" style="color: var(--text-bright);">@displayTitle</h1>
+        @if (isFiltered)
+        {
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary mt-2 border-secondary rounded-pill px-3" style="color: var(--text-bright); transition: all 0.2s;">
+                <i class="bi bi-arrow-left"></i> Повернутись до всіх категорій
+            </a>
+        }
+    </div>
+
+    @if (isFiltered)
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 cards-grid-container" style="clear: both;">
+            @foreach (var movie in Model)
+            {
+                <div class="col grid-card-animate">
+                    @await Html.PartialAsync("_MovieCard", movie)
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+
+        @if (moviesList.Any())
+        {
+            <div class="mb-4" style="display: block; clear: both; width: 100%;">
+                @await Html.PartialAsync("_MovieSlider", Tuple.Create(moviesList, "moviesSlider", "🎬 Фільми"))
+            </div>
+        }
+
+        @if (seriesList.Any())
+        {
+            <div class="mb-4" style="display: block; clear: both; width: 100%;">
+                @await Html.PartialAsync("_MovieSlider", Tuple.Create(seriesList, "seriesSlider", "📺 Серіали"))
+            </div>
+        }
+
+        @if (animeList.Any())
+        {
+            <div class="mb-4" style="display: block; clear: both; width: 100%;">
+                @await Html.PartialAsync("_MovieSlider", Tuple.Create(animeList, "animeSlider", "🌸 Аніме"))
+            </div>
+        }
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5 rounded-3 mt-5 shadow-sm border" style="background: var(--card-bg); border-color: rgba(128, 128, 128, 0.15) !important;">
+                <div class="empty-icon-wrapper mb-3">
+                    <i class="bi bi-film fs-1 text-muted"></i>
+                </div>
+                <h3 class="fw-bold" style="color: var(--text-bright);">Тут поки що порожньо</h3>
+                <p class="text-muted small">Ваша медіатека чекає на перші релізи.</p>
+                <a asp-action="Create" class="btn btn-warning fw-bold px-4 rounded-pill mt-2 text-dark">
+                    <i class="bi bi-search me-2"></i>Знайти та додати
+                </a>
+            </div>
+        }
+    }
+</div>

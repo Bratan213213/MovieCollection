@@ -1,0 +1,45 @@
+﻿@model Tuple<List<MovieCollection.Models.Movie>, string, string>
+@{
+    var movies = Model.Item1;
+    var sliderId = Model.Item2;
+    var sliderTitle = Model.Item3;
+
+    string cleanCategory = sliderTitle.Replace("🎬 ", "").Replace("📺 ", "").Replace("🌸 ", "").Trim();
+    string genreParam = cleanCategory switch
+    {
+        "Фільми" => "Фільм",
+        "Серіали" => "Серіал",
+        "Аніме" => "Аніме",
+        _ => cleanCategory
+    };
+}
+
+<div class="d-flex justify-content-between align-items-end mb-3 px-1 animate-page-fade">
+    <h3 class="fw-bold mb-0 font-jakarta" style="color: var(--text-bright); font-size: 1.5rem; letter-spacing: -0.3px;">
+        @sliderTitle
+    </h3>
+
+    <a asp-action="Category" asp-controller="Movies" asp-route-genre="@genreParam" class="small text-decoration-none movie-all-link" style="color: var(--text-muted);">
+        Усі <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
+    </a>
+</div>
+
+<div class="position-relative slider-outer-wrapper px-4">
+
+    <button class="btn btn-slider-nav prev shadow">
+        <i class="bi bi-chevron-left"></i>
+    </button>
+
+    <button class="btn btn-slider-nav next shadow">
+        <i class="bi bi-chevron-right"></i>
+    </button>
+
+    <div class="movie-slider-container row flex-nowrap overflow-hidden g-3 mx-0" id="@sliderId">
+        @foreach (var movie in movies)
+        {
+            <div class="col-12 col-sm-6 col-md-4 col-lg-2-4 flex-shrink-0 slider-item px-2">
+                @await Html.PartialAsync("_MovieCard", movie)
+            </div>
+        }
+    </div>
+</div>

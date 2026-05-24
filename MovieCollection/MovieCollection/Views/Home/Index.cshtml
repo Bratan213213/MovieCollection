@@ -1,0 +1,98 @@
+﻿@model IEnumerable<MovieCollection.Models.Movie>
+@using MovieCollection.Models
+
+@{
+    ViewData["Title"] = "Моя Колекція";
+
+    var movies = Model.Where(m => m.Genre == "Фільм").ToList();
+    var series = Model.Where(m => m.Genre == "Серіал").ToList();
+    var anime = Model.Where(m => m.Genre == "Аніме").ToList();
+}
+
+<div class="container mt-4 animate-page-fade">
+
+    <h1 class="fw-extrabold font-jakarta mb-4">Моя колекція</h1>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 filter-panel p-3 rounded-3 shadow-sm border" style="background: var(--bg-section); border-color: rgba(128, 128, 128, 0.15) !important;">
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-sm @(ViewData["CurrentGenre"] == null && ViewData["CurrentStatus"] == null && ViewData["ShowFavorites"] == null ? "btn-warning text-dark fw-bold" : "btn-outline-secondary") rounded-pill">
+                <i class="bi bi-grid-fill me-1"></i> Все підряд
+            </a>
+            <a asp-action="Index" asp-route-favorites="true" class="btn btn-sm @(ViewData["ShowFavorites"] != null ? "btn-danger fw-bold" : "btn-outline-danger") rounded-pill">
+                <i class="bi bi-heart-fill me-1"></i> Улюблене
+            </a>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <div class="dropdown">
+                <button class="btn btn-sm btn-outline-secondary rounded-pill dropdown-toggle" type="button" data-bs-toggle="dropdown" style="color: var(--text-bright);">
+                    📺 Категорія: @(ViewData["CurrentGenre"] ?? "Всі")
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border" style="background: var(--card-bg); border-color: rgba(128, 128, 128, 0.15) !important;">
+                    <li><a class="dropdown-item" style="color: var(--text-bright);" asp-action="Index">Всі</a></li>
+                    <li><a class="dropdown-item" style="color: var(--text-bright);" asp-action="Index" asp-route-genre="Фільм">Фільми</a></li>
+                    <li><a class="dropdown-item" style="color: var(--text-bright);" asp-action="Index" asp-route-genre="Серіал">Серіали</a></li>
+                    <li><a class="dropdown-item" style="color: var(--text-bright);" asp-action="Index" asp-route-genre="Аніме">Аніме</a></li>
+                </ul>
+            </div>
+
+            <div class="dropdown">
+                <button class="btn btn-sm btn-outline-secondary rounded-pill dropdown-toggle" type="button" data-bs-toggle="dropdown" style="color: var(--text-bright);">
+                    ⏳ Статус: @(ViewData["CurrentStatus"] ?? "Всі")
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border" style="background: var(--card-bg); border-color: rgba(128, 128, 128, 0.15) !important;">
+                    <li><a class="dropdown-item" style="color: var(--text-bright);" asp-action="Index">Всі</a></li>
+                    <li><a class="dropdown-item" style="color: var(--text-bright);" asp-action="Index" asp-route-status="Дивлюсь">Дивлюсь</a></li>
+                    <li><a class="dropdown-item" style="color: var(--text-bright);" asp-action="Index" asp-route-status="В планах">В планах</a></li>
+                    <li><a class="dropdown-item" style="color: var(--text-bright);" asp-action="Index" asp-route-status="Переглянуто">Переглянуто</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5 rounded-4 shadow-sm border mt-5 empty-state-card">
+            <div class="empty-icon-wrapper mb-3">
+                <i class="bi bi-film text-muted fs-1"></i>
+            </div>
+            <h3 class="fw-bold font-jakarta h4">Тут поки що порожньо</h3>
+            <p class="text-muted small px-3 mb-0">Ви ще не додали жодного тайтлу до своєї особистої медіатеки або за вибраними фільтрами нічого немає.</p>
+            <a asp-action="Create" class="btn btn-warning fw-bold px-4 rounded-pill shadow-sm mt-4">
+                <i class="bi bi-plus-circle me-2"></i>Знайти та додати
+            </a>
+        </div>
+    }
+    else if (ViewData["CurrentGenre"] != null || ViewData["CurrentStatus"] != null || ViewData["ShowFavorites"] != null)
+    {
+        <h2 class="h4 fw-bold border-start border-warning border-4 ps-2 mb-4 font-jakarta text-uppercase" style="letter-spacing: -0.3px;">Результати фільтрації</h2>
+
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 row-cols-xl-6 g-3 cards-grid-container">
+            @foreach (var item in Model)
+            {
+                <div class="col d-flex grid-card-animate">
+                    <div class="w-100">
+                        @await Html.PartialAsync("_MovieCard", item)
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        if (movies.Any())
+        {
+            @await Html.PartialAsync("_MovieSlider", new Tuple<List<Movie>, string, string>(movies, "moviesSlider", "🎬 Повнометражні Фільми"))
+        }
+
+        if (series.Any())
+        {
+            @await Html.PartialAsync("_MovieSlider", new Tuple<List<Movie>, string, string>(series, "seriesSlider", "📺 Захопливі Серіали"))
+        }
+
+        if (anime.Any())
+        {
+            @await Html.PartialAsync("_MovieSlider", new Tuple<List<Movie>, string, string>(anime, "animeSlider", "🎌 Світ Аніме"))
+        }
+    }
+</div>

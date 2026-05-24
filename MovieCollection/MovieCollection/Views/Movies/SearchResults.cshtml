@@ -1,0 +1,187 @@
+﻿@model IEnumerable<MovieCollection.Models.Movie>
+
+@{
+    ViewData["Title"] = "Результати пошуку";
+    string category = ViewBag.Category ?? "";
+}
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3 border-secondary border-opacity-25">
+        <div>
+            <h2 class="fw-bold text-uppercase m-0">Результати пошуку</h2>
+            <small class="text-muted">Знайдено тайтлів: @(Model?.Count() ?? 0)</small>
+        </div>
+
+        @* Кнопка для масового додавання *@
+        <button type="button" id="btn-add-selected" class="btn btn-success rounded-pill px-4 fw-bold shadow d-none text-uppercase"
+                onclick="addSelectedTitles('@category')">
+            <i class="bi bi-plus-circle-fill me-2"></i>Додати вибрані (<span id="selected-count">0</span>)
+        </button>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row mb-4 g-3 justify-content-end">
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-secondary border-opacity-25 text-muted small">
+                        <i class="bi bi-sort-down"></i>
+                    </span>
+                    <select id="search-results-sorter" class="form-select select-status-ajax-enhanced small" onchange="sortSearchResults()">
+                        <option value="default" selected>За замовчуванням</option>
+                        <option value="rating-desc">Оцінка (від найвищої)</option>
+                        <option value="rating-asc">Оцінка (від найнижчої)</option>
+                        <option value="year-desc">Рік (від найновіших)</option>
+                        <option value="year-asc">Рік (від найстаріших)</option>
+                        @if (category != "movie" && category != "Фільм")
+                        {
+                            <option value="episodes-desc">Кількість серій (від найбільшої)</option>
+                            <option value="episodes-asc">Кількість серій (від найменшої)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-dark text-center py-4">
+            <span class="text-muted">Нічого не знайдено за цим запитом.</span>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4" id="search-cards-container">
+            @foreach (var item in Model)
+            {            
+                <div class="col animate-card result-card-item"
+                     data-rating="@item.Rating"
+                     data-year="@(item.ReleaseYear ?? 0)"
+                     data-episodes="@(item.EpisodesCount ?? 0)">
+
+                    <div class="card h-100 position-relative shadow-sm movie-search-card overflow-hidden"
+                         data-tmdb-id="@item.TmdbId">
+
+                        <div class="position-absolute top-0 start-0 m-2 z-3 bg-black bg-opacity-50 p-2 rounded-circle d-flex align-items-center justify-content-center" style="backdrop-filter: blur(4px); width: 38px; height: 38px;">
+                            <input type="checkbox" class="form-check-input title-checkbox m-0"
+                                   style="width: 20px; height: 20px; cursor: pointer;"
+                                   onchange="updateSelectedCount()">
+                        </div>
+
+                        <div class="position-relative bg-black d-flex align-items-center justify-content-center" style="height: 320px;">
+                            @if (!string.IsNullOrEmpty(item.PosterUrl))
+                            {
+                                <img src="@item.PosterUrl" class="w-100 h-100 object-fit-cover" alt="@item.Title" />
+                            }
+                            else
+                            {
+                                <div class="text-center text-muted p-4">
+                                    <i class="bi bi-film fs-1"></i>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="card-body d-flex flex-column p-3">
+                            <h5 class="card-title fw-bold text-truncate mb-2" title="@item.Title">@item.Title</h5>
+
+                            @* ЖАНР ТАЙТЛА *@
+                            <div class="mb-2">
+                                <span class="badge bg-secondary text-uppercase py-1 px-2 genre-badge" style="font-size: 0.75rem;">@item.Genre</span>
+                            </div>
+
+                            <div class="d-flex gap-2 mb-3 align-items-center">
+                                @if (item.ReleaseYear.HasValue)
+                                {
+                                    <span class="badge d-flex align-items-center text-muted border border-secondary border-opacity-50 px-2 py-1" style="background: rgba(255,255,255,0.05); font-size: 0.85rem;">
+                                        📅 @item.ReleaseYear
+                                    </span>
+                                }
+
+                                @if (item.Rating > 0)
+                                {
+                                    <span class="badge d-flex align-items-center fw-bold px-2 py-1 text-warning border border-warning border-opacity-50" style="background: rgba(255,193,7,0.1); font-size: 0.85rem;">
+                                        ⭐ @item.Rating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace(".", ",")
+                                    </span>
+                                }
+                            </div>
+
+                            <div class="mb-3 small text-muted">
+                                @if (item.Genre == "Фільм")
+                                {
+                                    if (item.Runtime.HasValue && item.Runtime.Value > 0)
+                                    {
+                                        <span><i class="bi bi-clock me-1"></i> Час: @item.Runtime.Value хв.</span>
+                                    }
+                                }
+                                else
+                                {
+                                    if (item.EpisodesCount.HasValue && item.EpisodesCount.Value > 0)
+                                    {
+                                        <span><i class="bi bi-collection-play me-1"></i> Серій: @item.EpisodesCount.Value</span>
+                                    }
+                                }
+                            </div>
+
+                            @* Кнопка додавання *@
+                            <button type="button" class="btn btn-sm btn-outline-primary mt-auto rounded-pill fw-bold btn-single-add py-2"
+                                    onclick="addSingleTitle(this, '@item.TmdbId', '@item.Genre', '@category')">
+                                <i class="bi bi-plus-lg me-1"></i> Додати в колекцію
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        let originalOrder = [];
+        document.addEventListener("DOMContentLoaded", function () {
+            const container = document.getElementById("search-cards-container");
+            if (container) {
+                originalOrder = Array.from(container.getElementsByClassName("result-card-item"));
+            }
+        });
+
+        function sortSearchResults() {
+            const container = document.getElementById("search-cards-container");
+            if (!container) return;
+
+            const sortBy = document.getElementById("search-results-sorter").value;
+            let cards = Array.from(container.getElementsByClassName("result-card-item"));
+
+            if (sortBy === "default") {
+                container.innerHTML = "";
+                originalOrder.forEach(card => container.appendChild(card));
+                return;
+            }
+
+            cards.sort((a, b) => {
+                let valA, valB;
+
+                if (sortBy.startsWith("rating")) {
+                    valA = parseFloat(a.getAttribute("data-rating")) || 0;
+                    valB = parseFloat(b.getAttribute("data-rating")) || 0;
+                    return sortBy.endsWith("desc") ? valB - valA : valA - valB;
+                }
+                else if (sortBy.startsWith("year")) {
+                    valA = parseInt(a.getAttribute("data-year")) || 0;
+                    valB = parseInt(b.getAttribute("data-year")) || 0;
+                    return sortBy.endsWith("desc") ? valB - valA : valA - valB;
+                }
+                else if (sortBy.startsWith("episodes")) {
+                    valA = parseInt(a.getAttribute("data-episodes")) || 0;
+                    valB = parseInt(b.getAttribute("data-episodes")) || 0;
+                    return sortBy.endsWith("desc") ? valB - valA : valA - valB;
+                }
+                return 0;
+            });
+
+            container.innerHTML = "";
+            cards.forEach(card => container.appendChild(card));
+        }
+    </script>
+}

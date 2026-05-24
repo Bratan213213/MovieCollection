@@ -1,0 +1,178 @@
+﻿@model MovieCollection.Models.Movie
+
+@{
+    ViewData["Title"] = Model.Title;
+
+    int totalMinutes = Model.Runtime ?? 0;
+
+    if (totalMinutes == 0 && Model.Genre != "Фільм" && Model.EpisodesCount.HasValue && Model.EpisodesCount.Value > 0)
+    {
+        int defaultLength = (Model.Genre == "Аніме") ? 24 : 60;
+        totalMinutes = Model.EpisodesCount.Value * defaultLength;
+    }
+
+    // Форматування в "Х год. Y хв."
+    string FormatRuntime(int minutesSum)
+    {
+        if (minutesSum <= 0) return "—";
+
+        int hours = minutesSum / 60;
+        int minutes = minutesSum % 60;
+
+        if (hours > 0 && minutes > 0)
+        {
+            return $"{hours} год. {minutes} хв.";
+        }
+        else if (hours > 0)
+        {
+            return $"{hours} год.";
+        }
+
+        return $"{minutes} хв.";
+    }
+}
+
+<div class="container mt-5">
+
+    <div class="mb-4">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3 movie-back-btn">
+            <i class="bi bi-arrow-left-circle me-1"></i> На головну
+        </a>
+    </div>
+
+    <div class="card border-0 rounded-4 overflow-hidden shadow-lg position-relative movie-details-card">
+
+        @if (!string.IsNullOrEmpty(Model.PosterUrl))
+        {
+            <div class="position-absolute top-0 start-0 w-100 h-100 backdrop-container" style="z-index: 0; overflow: hidden;">
+                <div class="w-100 h-100 position-absolute top-0 start-0"
+                     style="background: url('@Model.PosterUrl') center/cover no-repeat; transform: scale(1.05);">
+                </div>
+                <div class="position-absolute top-0 start-0 w-100 h-100 details-overlay-blur p-4 p-md-5"></div>
+            </div>
+        }
+
+        <div class="position-relative p-4 p-md-5" style="z-index: 1;">
+            <div class="row g-4 g-lg-5">
+
+                <div class="col-md-4 col-lg-3 text-center text-md-start d-flex flex-column justify-content-start movie-left-column">
+                    @if (!string.IsNullOrEmpty(Model.PosterUrl))
+                    {
+                        <div class="movie-poster-fixed-wrapper rounded-3 shadow mb-4">
+                            <img src="@Model.PosterUrl" alt="@Model.Title" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="movie-poster-placeholder rounded-3 mb-4 d-flex flex-column align-items-center justify-content-center p-4">
+                            <i class="bi bi-film display-4 text-secondary opacity-25 mb-2"></i>
+                            <span class="text-uppercase tracking-wider fw-bold text-secondary opacity-50" style="font-size: 0.75rem;">Постер відсутній</span>
+                        </div>
+                    }
+
+                    <div class="d-flex gap-2 justify-content-center justify-content-md-start mb-2 w-100 movie-actions-wrapper">
+                        <form id="movie-favorite-form" asp-action="ToggleFavorite" asp-controller="Movies" method="post" class="w-50 m-0">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button type="submit" id="movie-favorite-btn" class="btn btn-sm w-100 @(Model.IsFavorite ? "btn-danger" : "btn-outline-danger") fw-bold rounded-pill">
+                                <i id="movie-favorite-icon" class="bi @(Model.IsFavorite ? "bi-heart-fill" : "bi-heart") me-1"></i> Улюблене
+                            </button>
+                        </form>
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-50 fw-bold rounded-pill movie-delete-btn" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal">
+                            <i class="bi bi-trash3-fill"></i> Видалити
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-8 col-lg-9 d-flex flex-column justify-content-between text-container">
+                    <div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <span class="badge bg-warning text-dark fw-bold px-3 py-1.5 fs-6 rounded-pill shadow-sm">⭐ @Model.Rating.ToString("0.0")</span>
+                            <span class="badge bg-secondary px-3 py-1.5 fs-6 rounded-pill shadow-sm text-white">@Model.Genre</span>
+                        </div>
+
+                        <h1 class="display-5 fw-bold text-uppercase pb-2 mb-4 movie-title-text">@Model.Title</h1>
+
+                        <div class="row row-cols-2 row-cols-sm-3 g-3 mb-4 custom-info-grid">
+                            <div>
+                                <small class="d-block text-uppercase text-secondary fw-bold small-caps info-label">Рік випуску</small>
+                                <span class="fs-5 fw-bold info-value">📅 @(Model.ReleaseYear?.ToString() ?? "Невідомо")</span>
+                            </div>
+                            <div>
+                                <small class="d-block text-uppercase text-secondary fw-bold small-caps info-label">Поточний Статус</small>
+                                <span class="fs-5 fw-bold info-value">⏳ @Model.WatchStatus</span>
+                            </div>
+
+                            @if (Model.Genre == "Аніме" || Model.Genre == "Серіал")
+                            {
+                                <div>
+                                    <small class="d-block text-uppercase text-secondary fw-bold small-caps info-label">Кількість серій</small>
+                                    <span class="fs-5 fw-bold info-value">📺 @(Model.EpisodesCount ?? 1) еп.</span>
+                                </div>
+                            }
+
+                            <div>
+                                <small class="d-block text-uppercase text-secondary fw-bold small-caps info-label">Загальний час</small>
+                                <span class="fs-5 fw-bold info-value">⏱️ @FormatRuntime(totalMinutes)</span>
+                            </div>
+                        </div>
+
+                        <h5 class="fw-bold text-uppercase tracking-wider text-warning mb-2">Сюжет / Опис</h5>
+                        <p class="lead lh-base movie-description-box" style="font-size: 1.05rem; text-align: justify;">
+                            @Model.Description
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-white border-secondary">
+            <div class="modal-header border-bottom border-secondary border-opacity-25">
+                <h5 class="modal-title fw-bold text-danger" id="deleteModalLabel"><i class="bi bi-exclamation-triangle-fill me-2"></i>Підтвердження</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <p class="fs-5 m-0">Ви впевнені, що хочете видалити <strong class="text-warning">«@Model.Title»</strong>?</p>
+            </div>
+            <div class="modal-footer border-top border-secondary border-opacity-25 bg-black bg-opacity-25">
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Скасувати</button>
+                <form asp-action="Delete" asp-controller="Movies" method="post" class="m-0">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn btn-sm btn-danger rounded-pill px-4 fw-bold">Так, видалити</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('movie-favorite-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const form = this;
+            fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value }
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        const btn = document.getElementById('movie-favorite-btn');
+                        const icon = document.getElementById('movie-favorite-icon');
+                        if (data.isFavorite) {
+                            btn.className = "btn btn-sm w-100 btn-danger fw-bold rounded-pill";
+                            icon.className = "bi bi-heart-fill me-1";
+                        } else {
+                            btn.className = "btn btn-sm w-100 btn-outline-danger fw-bold rounded-pill";
+                            icon.className = "bi bi-heart me-1";
+                        }
+                    }
+                });
+        });
+    </script>
+}

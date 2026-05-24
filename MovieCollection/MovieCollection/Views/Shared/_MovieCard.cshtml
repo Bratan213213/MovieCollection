@@ -1,0 +1,121 @@
+﻿@model MovieCollection.Models.Movie
+
+@{
+    int totalMinutes = Model.Runtime ?? 0;
+
+    if (totalMinutes == 0 && Model.Genre != "Фільм" && Model.EpisodesCount.HasValue && Model.EpisodesCount.Value > 0)
+    {
+        int defaultLength = (Model.Genre == "Аніме") ? 24 : 60;
+        totalMinutes = Model.EpisodesCount.Value * defaultLength;
+    }
+
+    // Форматування в "Х год. Y хв."
+    string FormatRuntime(int minutesSum)
+    {
+        if (minutesSum <= 0) return "—";
+
+        int hours = minutesSum / 60;
+        int minutes = minutesSum % 60;
+
+        if (hours > 0 && minutes > 0)
+        {
+            return $"{hours} год. {minutes} хв.";
+        }
+        else if (hours > 0)
+        {
+            return $"{hours} год.";
+        }
+
+        return $"{minutes} хв.";
+    }
+}
+
+<div class="card h-100 border-secondary border-opacity-25 position-relative shadow-sm movie-enhanced-card overflow-hidden" style="background: var(--card-bg); color: var(--text-bright);">
+    <div class="position-absolute top-0 end-0 m-2 z-3 animate-heart">
+        <button type="button" class="btn p-2 border-0 bg-black bg-opacity-50 rounded-circle d-flex align-items-center justify-content-center btn-favorite-toggle" onclick="toggleFavoriteDirect(this, @Model.Id)" style="width: 38px; height: 38px; backdrop-filter: blur(4px); transition: all 0.2s ease;">
+            <i class="bi @(Model.IsFavorite ? "bi-heart-fill text-danger" : "bi-heart text-white") fs-5 filter-drop shadow"></i>
+        </button>
+    </div>
+
+    <div class="position-relative overflow-hidden bg-black d-flex align-items-center movie-poster-wrapper" style="height: 320px;">
+        @if (!string.IsNullOrEmpty(Model.PosterUrl))
+        {
+            <img src="@Model.PosterUrl" class="card-img-top w-100 h-100 object-fit-cover movie-poster-img" alt="@Model.Title" />
+        }
+        else
+        {
+            <div class="w-100 text-center text-muted">
+                <i class="bi bi-film fs-1 text-secondary"></i>
+                <p class="small mt-2">Немає постера</p>
+            </div>
+        }
+        <div class="poster-overlay"></div>
+    </div>
+
+    <div class="card-body d-flex flex-column p-3 position-relative z-2">
+        <h5 class="card-title fw-bold text-truncate mb-2 movie-title" title="@Model.Title">@Model.Title</h5>
+
+        <div class="d-flex gap-2 mb-2 flex-wrap">
+            @if (Model.ReleaseYear.HasValue)
+            {
+                <span class="badge bg-dark bg-opacity-70 text-secondary border border-secondary border-opacity-20 px-2 py-1 small-badge">
+                    <i class="bi bi-calendar3 me-1"></i>@Model.ReleaseYear
+                </span>
+            }
+            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 px-2 py-1 fw-bold small-badge">
+                <i class="bi bi-star-fill me-1 text-warning"></i>@Model.Rating.ToString("F1")
+            </span>
+        </div>
+
+        @* --- АДАПТИВНИЙ БЛОК ЧАСУ --- *@
+        <p class="text-muted small mb-3 flex-grow-1 info-text">
+            @if (Model.Genre == "Аніме" || Model.Genre == "Серіал")
+            {
+                <span><i class="bi bi-tv me-1 text-secondary"></i> Епізодів: <strong class="text-reset">@(Model.EpisodesCount ?? 1)</strong></span>
+                <br />
+            }
+            <span><i class="bi bi-clock me-1 text-secondary"></i> Час: <strong class="text-reset">@FormatRuntime(totalMinutes)</strong></span>
+        </p>
+
+        <div class="d-flex gap-2 align-items-center mt-auto pt-2 border-top border-secondary border-opacity-25">
+            <div class="flex-grow-1">
+                <select class="form-select form-select-sm bg-secondary bg-opacity-20 border-secondary border-opacity-20 select-status-ajax-enhanced" onchange="updateStatusDirect(this, @Model.Id)" style="cursor: pointer;">
+                    <option value="Дивлюсь" selected="@(Model.WatchStatus == "Дивлюсь")">👀 Дивлюсь</option>
+                    <option value="В планах" selected="@(Model.WatchStatus == "В планах")">📅 В планах</option>
+                    <option value="Переглянуто" selected="@(Model.WatchStatus == "Переглянуто")">✅ Переглянуто</option>
+                </select>
+            </div>
+            <a asp-action="Details" asp-controller="Movies" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary border-opacity-25 px-2 btn-details-enhanced" title="Деталі">
+                <i class="bi bi-info-circle"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    if (typeof window.toggleFavoriteDirect === 'undefined') {
+        window.toggleFavoriteDirect = function (button, id) {
+            const icon = button.querySelector("i");
+            fetch('/Movies/ToggleFavorite/' + id, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        icon.className = data.isFavorite ? "bi bi-heart-fill text-danger fs-5 filter-drop shadow" : "bi bi-heart text-white fs-5 filter-drop shadow";
+                    }
+                });
+        };
+    }
+
+    if (typeof window.updateStatusDirect === 'undefined') {
+        window.updateStatusDirect = function (select, id) {
+            const params = new URLSearchParams();
+            params.append('id', id);
+            params.append('status', select.value);
+            fetch('/Movies/UpdateStatus', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params
+            });
+        };
+    }
+</script>
